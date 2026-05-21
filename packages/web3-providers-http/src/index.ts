@@ -26,7 +26,12 @@ import {
 	Web3BaseProvider,
 	Web3ProviderStatus,
 } from 'web3-types';
-import { InvalidClientError, MethodNotImplementedError, ResponseError } from 'web3-errors';
+import {
+	ConnectionTimeoutError,
+	InvalidClientError,
+	MethodNotImplementedError,
+	ResponseError,
+} from 'web3-errors';
 import { HttpProviderOptions } from './types.js';
 
 export { HttpProviderOptions } from './types.js';
@@ -69,15 +74,46 @@ export default class HttpProvider<
 			...this.httpProviderOptions?.providerOptions,
 			...requestOptions,
 		};
-		const response = await fetch(this.clientUrl, {
-			...providerOptionsCombined,
-			method: 'POST',
-			headers: {
-				...providerOptionsCombined.headers,
-				'Content-Type': 'application/json',
-			},
-			body: JSON.stringify(payload),
-		});
+		const timeout = this.httpProviderOptions?.timeout;
+		const abortController =
+			typeof timeout === 'number' && timeout >= 0 ? new AbortController() : undefined;
+		let timeoutId: ReturnType<typeof setTimeout> | undefined;
+		let didTimeout = false;
+
+		if (abortController) {
+			if (providerOptionsCombined.signal?.aborted) {
+				abortController.abort();
+			} else if (providerOptionsCombined.signal) {
+				providerOptionsCombined.signal.addEventListener('abort', () => abortController.abort(), {
+					once: true,
+				});
+			}
+			timeoutId = setTimeout(() => {
+				didTimeout = true;
+				abortController.abort();
+			}, timeout);
+		}
+
+		let response: Response;
+		try {
+			response = await fetch(this.clientUrl, {
+				...providerOptionsCombined,
+				signal: abortController?.signal ?? providerOptionsCombined.signal,
+				method: 'POST',
+				headers: {
+					...providerOptionsCombined.headers,
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify(payload),
+			});
+		} catch (error) {
+			if (didTimeout) {
+				throw new ConnectionTimeoutError(timeout as number);
+			}
+			throw error;
+		} finally {
+			if (timeoutId) clearTimeout(timeoutId);
+		}
 		if (!response.ok) {
 			// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
 			throw new ResponseError(await response.json(), undefined, undefined, response.status);

@@ -13,6 +13,24 @@ This is a sub-package of [web3.js][repo].
 
 `web3-providers-http` contains the Web3.js provider for the HTTP protocol.
 
+## HTTP Provider Options
+
+```ts
+import Web3HttpProvider, { HttpProviderOptions } from 'web3-providers-http';
+
+const options: HttpProviderOptions = {
+	providerOptions: {
+		keepalive: true,
+		credentials: 'omit',
+	},
+	timeout: 5000,
+};
+
+const provider = new Web3HttpProvider('http://localhost:8545', options);
+```
+
+`timeout` aborts the request after the given number of milliseconds and rejects with a connection timeout error.
+
 ## Installation
 
 You can install the package either using [NPM](https://www.npmjs.com/package/web3-providers-http) or using [Yarn](https://yarnpkg.com/package/web3-providers-http)

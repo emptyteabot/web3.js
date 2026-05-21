@@ -225,6 +225,20 @@ describe('Web3ExternalProvider', () => {
 		expect(provider.provider).toBeInstanceOf(HttpProvider);
 	});
 
+	it('should create an HttpProvider with timeout', () => {
+		const providerConfigOptions: HttpProviderOptions = {
+			timeout: 5000,
+		};
+		const provider = new MockWeb3ExternalProviderA(
+			network,
+			transport,
+			token,
+			host,
+			providerConfigOptions,
+		);
+		expect(provider.provider).toBeInstanceOf(HttpProvider);
+	});
+
 	it('should create a WebSocketProvider with socketOptions and reconnectOptions', () => {
 		const providerConfigOptions: SocketOptions = {
 			socketOptions: {

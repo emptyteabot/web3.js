@@ -196,6 +196,7 @@ along with web3.js.  If not, see <http://www.gnu.org/licenses/>.
  * 			"Access-Control-Allow-Origin": "*",
  * 		},
  * 	},
+ * 	timeout: 5000,
  * };
  *
  *
